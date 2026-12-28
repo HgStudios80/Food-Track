@@ -1,0 +1,23 @@
+{
+  "name": "food-tracking",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Food Tracking: kcal, macro e progressi fisici, con dati cifrati sul telefono",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "build:web": "node scripts/build-web.mjs",
+    "sync": "node scripts/build-web.mjs && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.0",
+    "@capgo/capacitor-native-biometric": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}
