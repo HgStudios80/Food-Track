@@ -1,0 +1,10 @@
+node_modules/
+www/
+*.p12
+*.jks
+*.keystore
+# Dati personali: mai nella repo
+*.pdf
+dati-personali*
+food-tracking-backup*
+food-tracking-dati*
