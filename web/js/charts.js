@@ -7,12 +7,12 @@ const svg = (h, body, label) => `<svg viewBox="0 0 ${W} ${h}" role="img" aria-la
 const xLab = (rows, x, y) => rows.map((r, i) => rows.length <= 7 ? `<text class="ax" text-anchor="middle" x="${x(i)}" y="${y}">${wd(r.d)}</text>` : (rows.length - 1 - i) % 7 === 0 ? `<text class="ax" text-anchor="middle" x="${Math.min(x(i), W - 14)}" y="${y}">${short(r.d)}</text>` : "").join("");
 const hit = (rows, bw, h) => rows.map((r, i) => `<rect class="hit" data-a="pick" data-x="${r.d}" x="${L + i * bw}" y="0" width="${bw}" height="${h}"/>`).join("");
 
-export function kcalBars(rows, target, sel) {
-  const H = 170, top = 12, base = 146, max = nice(Math.max(target || 0, ...rows.map(r => r.t.k), 500) * 1.05), bw = (W - L) / rows.length, y = v => base - (base - top) * v / max, x = i => L + (i + .5) * bw;
-  const grid = [0, .5, 1].map(q => `<line class="gr" x1="${L}" x2="${W}" y1="${y(max * q)}" y2="${y(max * q)}"/><text class="ax" text-anchor="end" x="${L - 4}" y="${y(max * q) + 3}">${fmt(max * q)}</text>`).join("");
+export function dayBars(rows, val, { target = 0, sel, min = 500, dec = 0, cls = "kb", label }) {
+  const H = 170, top = 12, base = 146, max = nice(Math.max(target || 0, ...rows.map(val), min) * 1.05), bw = (W - L) / rows.length, y = v => base - (base - top) * v / max, x = i => L + (i + .5) * bw;
+  const grid = [0, .5, 1].map(q => `<line class="gr" x1="${L}" x2="${W}" y1="${y(max * q)}" y2="${y(max * q)}"/><text class="ax" text-anchor="end" x="${L - 4}" y="${y(max * q) + 3}">${fmt(max * q, dec)}</text>`).join("");
   const w = Math.min(bw * .66, 26);
-  return svg(H, grid + rows.map((r, i) => r.t.k > 0 ? `<rect class="kb${r.d === sel ? " on" : ""}" x="${x(i) - w / 2}" y="${y(r.t.k)}" width="${w}" height="${base - y(r.t.k)}" rx="${Math.min(3, w / 3)}"/>` : "").join("")
-    + (target ? `<line class="tg" x1="${L}" x2="${W}" y1="${y(target)}" y2="${y(target)}"/>` : "") + xLab(rows, x, 164) + hit(rows, bw, H), "Kcal per giorno");
+  return svg(H, grid + rows.map((r, i) => val(r) > 0 ? `<rect class="${cls}${r.d === sel ? " on" : ""}" x="${x(i) - w / 2}" y="${y(val(r))}" width="${w}" height="${base - y(val(r))}" rx="${Math.min(3, w / 3)}"/>` : "").join("")
+    + (target ? `<line class="tg" x1="${L}" x2="${W}" y1="${y(target)}" y2="${y(target)}"/>` : "") + xLab(rows, x, 164) + hit(rows, bw, H), label);
 }
 export function macroBars(rows, sel) {
   const H = 170, top = 12, base = 146, bw = (W - L) / rows.length, x = i => L + (i + .5) * bw, w = Math.min(bw * .66, 26), h = base - top;

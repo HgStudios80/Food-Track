@@ -58,4 +58,11 @@ test("CSV: niente formule, decimali con virgola", () => {
   const st = sample(); st.log["2026-12-28"] = [{ ...C.entry(food, 12.5, "=1+1"), n: 'a"b' }]; const s = C.diaryCsv(st);
   assert.ok(s.includes(`"'=1+1"`)); assert.ok(s.includes('"a""b"')); assert.ok(s.includes('"12,5"'));
 });
+test("acqua: totale, pulizia, archivi vecchi senza acqua, CSV", () => {
+  const st = sample(); st.water["2026-12-28"] = [500, 750]; assert.equal(C.waterTotal(st, "2026-12-28"), 1250); assert.equal(C.series(st, "2026-12-28", 7).at(-1).w, 1250);
+  assert.deepEqual(C.normalize(JSON.parse(JSON.stringify(st))), st);
+  const { water, ...old } = st; assert.deepEqual(C.normalize(old).water, {});
+  assert.deepEqual(C.normalize({ v: 1, water: { "2026-12-28": [500, -3, "x", 1e9], oggi: [500], "2026-12-27": "x" } }).water, { "2026-12-28": [500, 5000] });
+  assert.ok(C.diaryCsv(st).includes('"2026-12-28";"Acqua";"Acqua";"1250";"ml"')); assert.equal(C.dayTotal(st, "2026-12-28").k, 0);
+});
 test("numeri scritti all'italiana", () => { assert.equal(C.parseNum("12,5"), 12.5); assert.equal(C.parseNum(""), null); assert.equal(C.fmt(1234.5, 1), "1.234,5"); });

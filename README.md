@@ -4,7 +4,8 @@ App Android per seguire un piano alimentare: kcal, percentuali dei macro e progr
 
 ## Funzioni
 - **Oggi**: spunti i pasti del piano, scegli una sostituzione, cambi i grammi o aggiungi altri cibi
-- **Grafici**: kcal e percentuali dei macro su 7 o 30 giorni
+- **Acqua**: pulsanti da 500 e 750 ml, quantità libera e annulla
+- **Grafici**: kcal, percentuali dei macro e acqua su 7 o 30 giorni
 - **Fisico**: peso, massa grassa e magra, acqua, angolo di fase e altri valori BIA nel tempo
 - **Piano**: pasti per giorno della settimana, con sostituzioni; obiettivi automatici o manuali
 - **Alimenti**: circa 80 inclusi con valori medi indicativi, tutti modificabili, più i tuoi

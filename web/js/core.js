@@ -24,7 +24,7 @@ export const parseNum = v => { const n = typeof v === "number" ? v : parseFloat(
 export const fmt = (n, d = 0) => (Math.abs(n) < 0.5 / 10 ** d ? 0 : n).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
 
 export const emptyState = () => ({
-  v: 1, foods: [], log: {}, body: [], targets: { mode: "plan", k: 0, p: 0, c: 0, f: 0 }, settings: { lockMin: 1 },
+  v: 1, foods: [], log: {}, water: {}, body: [], targets: { mode: "plan", k: 0, p: 0, c: 0, f: 0 }, settings: { lockMin: 1 },
   plan: Array.from({ length: 7 }, () => MEALS.map(n => ({ id: uid(), n, free: false, items: [] }))),
 });
 
@@ -60,9 +60,13 @@ export function targetFor(st, date) {
 
 export const dayTotal = (st, date) => (st.log[date] || []).reduce((t, e) => add(t, nutr(e, e.g)), ZERO());
 
+/** Acqua: per ogni data l'elenco delle quantità in ml, così si può annullare l'ultima. */
+export const WATER = [500, 750], WATER_MAX = 5000;
+export const waterTotal = (st, date) => (st.water[date] || []).reduce((s, x) => s + x, 0);
+
 /** Ultimi n giorni fino a `end` compreso. */
 export const series = (st, end, n) => Array.from({ length: n }, (_, i) => {
-  const d = addDays(end, i - n + 1); return { d, n: (st.log[d] || []).length, t: dayTotal(st, d) };
+  const d = addDays(end, i - n + 1); return { d, n: (st.log[d] || []).length, t: dayTotal(st, d), w: waterTotal(st, d) };
 });
 export function average(rows) {
   const r = rows.filter(x => x.n); if (!r.length) return null;
@@ -106,6 +110,10 @@ export function normalize(raw) {
     const l = arr(raw.log[d], 200).map(e => ({ id: id(e.id), m: str(e.m, 60), ...(typeof e.r === "string" ? { r: id(e.r) } : {}), fid: id(e.fid), n: str(e.n) || "Alimento", u: e.u === "ml" ? "ml" : "g", g: num(e.g, 5000), ...per100(e) }));
     if (l.length) st.log[d] = l;
   }
+  if (obj(raw.water)) for (const d of Object.keys(raw.water).slice(0, 40000)) if (isDate(d) && Array.isArray(raw.water[d])) {
+    const l = raw.water[d].slice(0, 100).map(x => num(x, WATER_MAX)).filter(x => x > 0);
+    if (l.length) st.water[d] = l;
+  }
   st.body = cleanBodies(raw.body);
   if (obj(raw.targets)) st.targets = { mode: raw.targets.mode === "manual" ? "manual" : "plan", k: num(raw.targets.k, 20000), p: num(raw.targets.p, 2000), c: num(raw.targets.c, 3000), f: num(raw.targets.f, 2000) };
   if (LOCK_CHOICES.includes(raw.settings?.lockMin)) st.settings.lockMin = raw.settings.lockMin;
@@ -129,5 +137,7 @@ export function mergeData(st, raw) {
 const cell = v => { let s = typeof v === "number" ? String(Math.round(v * 100) / 100).replace(".", ",") : String(v ?? ""); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
 const rows = r => "\ufeff" + r.map(x => x.map(cell).join(";")).join("\r\n") + "\r\n";
 export const diaryCsv = st => rows([["Data", "Pasto", "Alimento", "Quantità", "Unità", "kcal", "Proteine g", "Carboidrati g", "Grassi g"],
-  ...Object.keys(st.log).sort().flatMap(d => st.log[d].map(e => { const t = nutr(e, e.g); return [d, e.m, e.n, e.g, e.u, t.k, t.p, t.c, t.f]; }))]);
+  ...[...new Set([...Object.keys(st.log), ...Object.keys(st.water)])].sort().flatMap(d => [
+    ...(st.log[d] || []).map(e => { const t = nutr(e, e.g); return [d, e.m, e.n, e.g, e.u, t.k, t.p, t.c, t.f]; }),
+    ...(st.water[d] ? [[d, "Acqua", "Acqua", waterTotal(st, d), "ml", 0, 0, 0, 0]] : [])])]);
 export const bodyCsv = st => rows([["Data", ...METRICS.map(m => `${m[1]} (${m[2]})`)], ...st.body.map(b => [b.d, ...METRICS.map(m => b[m[0]] ?? "")])]);

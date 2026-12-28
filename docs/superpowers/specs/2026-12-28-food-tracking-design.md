@@ -7,6 +7,7 @@ App Android personale per seguire il piano della nutrizionista: kcal del giorno,
 
 ## Che cosa fa
 - **Oggi**: pasti del piano per il giorno della settimana. Si spunta un alimento, si sceglie una sostituzione prevista, si cambiano i grammi, si aggiungono cibi liberi.
+- **Acqua** (aggiunta su richiesta): in Oggi, pulsanti da 500 e 750 ml, quantità libera, annulla l'ultima; grafico dei litri al giorno.
 - **Grafici**: kcal e percentuali dei macro per giorno, 7 e 30 giorni.
 - **Fisico**: misure BIA (peso, massa grassa, magra, muscolare, acqua, angolo di fase, metabolismo basale) con grafico ed elenco.
 - **Piano**: modifica di pasti, alimenti, sostituzioni; obiettivi calcolati dal piano o inseriti a mano.

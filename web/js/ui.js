@@ -144,8 +144,20 @@ function vOggi() {
   if (rest.length) cards.push(`<section class="card"><h2>Altro</h2>${rest.map(e => row(e)).join("")}</section>`);
   const empty = !st.plan.flat().some(m => m.items.length) ? `<section class="card"><h2>Comincia dal piano</h2><p class="mut">Importa un file con piano e misure, oppure crea il piano a mano.</p><div class="row"><button class="pri" data-a="import">Importa file</button><button data-a="tab" data-x="piano">Crea piano</button></div></section>` : "";
   return `<header class="head date"><button class="ico" data-a="day" data-x="-1" aria-label="Giorno prima">‹</button><div class="grow"><h1>${dayLabel(date)}</h1><button class="txt" data-a="goDate">${longDate(date)}</button></div><button class="ico" data-a="day" data-x="1" aria-label="Giorno dopo">›</button>${gear}</header>${empty}
-    <section class="card"><p class="big">${fmt(t.k)} <small>${goal ? `/ ${fmt(goal.k)} ` : ""}kcal</small></p>${goal ? G.bar(t.k, goal.k, "k") : ""}${macros(t, goal)}${goal?.src === "avg" ? '<p class="mut sm">Oggi c\'è un pasto libero: l\'obiettivo è la media degli altri giorni del piano.</p>' : ""}</section>${cards.join("")}`;
+    <section class="card"><p class="big">${fmt(t.k)} <small>${goal ? `/ ${fmt(goal.k)} ` : ""}kcal</small></p>${goal ? G.bar(t.k, goal.k, "k") : ""}${macros(t, goal)}${goal?.src === "avg" ? '<p class="mut sm">Oggi c\'è un pasto libero: l\'obiettivo è la media degli altri giorni del piano.</p>' : ""}</section>${waterCard()}${cards.join("")}`;
 }
+const liters = ml => fmt(ml / 1000, ml % 100 ? 2 : 1);
+function waterCard() {
+  const l = st.water[date] || [];
+  return `<section class="card"><div class="row between"><h2>Acqua</h2>${l.length ? `<button class="txt" data-a="waterUndo">Annulla ${fmt(l.at(-1))} ml</button>` : ""}</div>
+    <p class="big">${liters(C.waterTotal(st, date))} <small>litri</small></p>
+    <div class="row">${C.WATER.map(q => `<button data-a="water" data-x="${q}">+ ${q} ml</button>`).join("")}<button data-a="waterOther">Altro</button></div></section>`;
+}
+const setWater = l => { if (l.length) st.water[date] = l; else delete st.water[date]; commit(); };
+const addWater = ml => { const l = st.water[date] || []; if (l.length >= 100) throw new Error("Troppe voci per questo giorno."); setWater([...l, ml]); };
+acts.water = x => { try { addWater(+x); } catch (e) { toast(e.message); } };
+acts.waterUndo = () => setWater((st.water[date] || []).slice(0, -1));
+acts.waterOther = () => { open(title("Aggiungi acqua") + numField("g", "Quantità (ml)", "") + `${ERR}<button type="submit" class="pri wide">Aggiungi</button>`, f => { const g = readNum(f, "g", C.WATER_MAX, "Quantità"); if (!g) throw new Error("La quantità deve essere maggiore di zero."); addWater(g); close(); }); sheet.querySelector("[name=g]").focus(); };
 const findItem = x => { for (const m of st.plan[C.dow(date)]) { const it = m.items.find(i => i.id === x); if (it) return { m, it }; } return {}; };
 acts.day = x => { date = C.addDays(date, +x); render(); };
 acts.goDate = () => open(title("Vai alla data") + `<label>Data<input type="date" name="d" value="${date}"></label>${ERR}<button type="submit" class="pri wide">Vai</button>`, f => { if (!C.isDate(f.elements.d.value)) throw new Error("Scegli una data."); date = f.elements.d.value; close(); render(); });
@@ -195,14 +207,15 @@ acts.foods = () => search("Alimenti", f => foodForm(f, () => acts.foods()), '<p 
 // ---------- Grafici ----------
 function vGrafici() {
   const end = today(), rows = C.series(st, end, range), avg = C.average(rows), goals = rows.map(r => C.targetFor(st, r.d)).filter(Boolean), goal = goals.length ? goals.reduce((s, g) => s + g.k, 0) / goals.length : 0;
-  const s = sel && rows.find(r => r.d === sel && r.n), m = avg && C.macroPct(avg), plan = C.targetFor(st, end), pm = plan && C.macroPct(plan);
+  const s = sel && rows.find(r => r.d === sel && (r.n || r.w)), m = avg && C.macroPct(avg), plan = C.targetFor(st, end), pm = plan && C.macroPct(plan);
+  const wet = rows.filter(r => r.w), water = wet.length ? `<section class="card"><h2>Acqua</h2><p class="big">${fmt(wet.reduce((q, r) => q + r.w, 0) / wet.length / 1000, 1)} <small>litri in media al giorno</small></p>${G.dayBars(rows, r => r.w / 1000, { sel, min: 1, dec: 1, cls: "wb", label: "Litri d'acqua per giorno" })}<p class="mut sm">Media su ${wet.length} ${wet.length === 1 ? "giorno" : "giorni"} con acqua registrata.</p></section>` : "";
+  const detail = s ? `<section class="card"><h2>${dayLabel(s.d)}, ${longDate(s.d)}</h2>${s.n ? `<p class="big">${fmt(s.t.k)} <small>kcal</small></p>${macros(s.t)}` : ""}${s.w ? `<p>Acqua: ${liters(s.w)} litri</p>` : ""}</section>` : "";
   const pct = x => `${x.p}% proteine · ${x.c}% carboidrati · ${x.f}% grassi`;
   return `<header class="head"><h1 class="grow">Grafici</h1>${gear}</header><div class="card"><div class="chips">${[7, 30].map(n => `<button data-a="range" data-x="${n}" aria-pressed="${range === n}">${n} giorni</button>`).join("")}</div>
     ${avg ? `<p class="big">${fmt(avg.k)} <small>kcal in media al giorno</small></p><p class="mut">Media su ${avg.days} ${avg.days === 1 ? "giorno registrato" : "giorni registrati"}</p>` : '<p class="mut">Ancora nessun pasto registrato in questo periodo. Segna i pasti da Oggi.</p>'}</div>
-    ${avg ? `<section class="card"><h2>Kcal</h2>${G.kcalBars(rows, goal, sel)}<p class="mut sm">${goal ? "Linea tratteggiata: obiettivo medio. " : ""}${s ? "" : "Tocca un giorno per i dettagli."}</p></section>
+    ${avg ? `<section class="card"><h2>Kcal</h2>${G.dayBars(rows, r => r.t.k, { target: goal, sel, label: "Kcal per giorno" })}<p class="mut sm">${goal ? "Linea tratteggiata: obiettivo medio. " : ""}${s ? "" : "Tocca un giorno per i dettagli."}</p></section>
     <section class="card"><h2>Percentuali dei macro</h2>${legend}${G.macroBars(rows, sel)}</section>
-    ${s ? `<section class="card"><h2>${dayLabel(s.d)}, ${longDate(s.d)}</h2><p class="big">${fmt(s.t.k)} <small>kcal</small></p>${macros(s.t)}</section>` : ""}
-    <section class="card"><h2>Media del periodo</h2>${G.split(m)}<p>${m ? pct(m) : ""}</p>${pm ? `<h3>Obiettivo di oggi</h3>${G.split(pm)}<p class="mut">${pct(pm)}</p>` : ""}</section>` : ""}`;
+    <section class="card"><h2>Media del periodo</h2>${G.split(m)}<p>${m ? pct(m) : ""}</p>${pm ? `<h3>Obiettivo di oggi</h3>${G.split(pm)}<p class="mut">${pct(pm)}</p>` : ""}</section>` : ""}${water}${detail}`;
 }
 acts.range = x => { range = +x; sel = null; render(); };
 acts.pick = x => { sel = sel === x ? null : x; render(); };
