@@ -32,10 +32,8 @@ launch(); wait("Crea PIN")
 for i in (0, 1): tap(fields()[i]); adb("shell", "input", "text", "482915"); time.sleep(1)
 shot("1-pin"); adb("shell", "input", "keyevent", "66")
 wait("Comincia dal piano"); shot("2-oggi")
-def ime(): return "mInputShown=true" in adb("shell", "dumpsys", "input_method")
-before = wait("+ 500 ml"); print("subito dopo il PIN:", before, "tastiera aperta:", ime())
-time.sleep(4); after = wait("+ 500 ml"); print("dopo 4 s:", after, "tastiera aperta:", ime(), adb("shell", "wm", "size").strip())
-tap(after); wait("Annulla 500 ml", 30)  # un solo tocco: deve bastare
+adb("shell", "input", "swipe", "160", "450", "160", "200", "400"); time.sleep(2)  # schermo piccolo: porta il pulsante sopra la barra
+tap(wait("+ 500 ml")); wait("Annulla 500 ml", 30)  # un solo tocco: deve bastare
 adb("shell", "am", "force-stop", PKG); launch(); wait("Sblocca")
 tap(fields()[0]); adb("shell", "input", "text", "482915"); adb("shell", "input", "keyevent", "66")
 wait("Annulla 500 ml")  # il dato salvato e cifrato è ancora lì dopo la riapertura
