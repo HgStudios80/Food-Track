@@ -2,5 +2,6 @@
   "appId": "app.foodtracking",
   "appName": "Food Tracking",
   "webDir": "www",
+  "loggingBehavior": "none",
   "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false }
 }
